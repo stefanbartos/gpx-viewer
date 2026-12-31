@@ -22,8 +22,8 @@ export function ApiKeyDialog({ apiKey, hasBuiltIn, onSave, onClose }: Props) {
       <h1 id="key-title">Mapy.com API key</h1>
       <p>
         {hasBuiltIn
-          ? 'The map already works with the key built into this site. To use your own instead, sign in'
-          : 'The map background needs a free key. Sign in'} at{' '}
+          ? 'Mapy.com maps already work with the key built into this site. To use your own instead, sign in'
+          : 'Mapy.com maps need a free key. Sign in'} at{' '}
         <a href="https://developer.mapy.com/account/" target="_blank" rel="noreferrer">
           developer.mapy.com
         </a>
