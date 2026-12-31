@@ -1,16 +1,16 @@
 import L from 'leaflet'
 import { useEffect, useRef, useState } from 'react'
+import { getBasemap, type BasemapId } from './basemaps'
 import type { LatLon, PointRef, Track } from './types'
 
 export type Mode = 'view' | 'edit' | 'draw'
-export type Mapset = 'outdoor' | 'basic' | 'aerial' | 'winter'
 
 /** More draggable handles than this are slow and overlap anyway. */
 const MAX_HANDLES = 300
 
 interface Props {
   apiKey: string
-  mapset: Mapset
+  basemap: BasemapId
   tracks: Track[]
   selected?: Track
   mode: Mode
@@ -49,7 +49,7 @@ const LogoControl = L.Control.extend({
 })
 
 export function MapView(props: Props) {
-  const { apiKey, mapset, tracks, selected, mode, point, hover, fit } = props
+  const { apiKey, basemap, tracks, selected, mode, point, hover, fit } = props
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<L.Map | null>(null)
   const [tooManyHandles, setTooManyHandles] = useState(false)
@@ -75,26 +75,22 @@ export function MapView(props: Props) {
   }, [])
 
   useEffect(() => {
-    if (!map || !apiKey) return
-    // Only these two mapsets are published in high resolution.
-    const retina = L.Browser.retina && (mapset === 'basic' || mapset === 'outdoor')
-    const tiles = L.tileLayer(
-      `https://api.mapy.com/v1/maptiles/${mapset}/${retina ? '256@2x' : '256'}/{z}/{x}/{y}?apikey={apikey}`,
-      {
-        apikey: encodeURIComponent(apiKey),
-        maxZoom: 20,
-        attribution:
-          '<a href="https://api.mapy.com/copyright" target="_blank" rel="noreferrer">&copy; Seznam.cz a.s. and others</a>',
-      } as L.TileLayerOptions,
-    )
+    if (!map) return
+    const { provider, url, retinaUrl, maxNativeZoom, attribution } = getBasemap(basemap)
+    const tiles = L.tileLayer((L.Browser.retina && retinaUrl) || url, {
+      apikey: encodeURIComponent(apiKey),
+      maxZoom: 20,
+      maxNativeZoom,
+      attribution,
+    } as L.TileLayerOptions)
     tiles.once('tileerror', () => latest.current.onTileError())
     tiles.addTo(map)
-    const logo = new LogoControl().addTo(map)
+    const logo = provider === 'Mapy.com' ? new LogoControl().addTo(map) : null
     return () => {
       tiles.remove()
-      logo.remove()
+      logo?.remove()
     }
-  }, [map, apiKey, mapset])
+  }, [map, apiKey, basemap])
 
   // Track lines. Only tracks whose data or selection changed are redrawn.
   const drawn = useRef(new Map<string, { track: Track; active: boolean; layer: L.LayerGroup }>())

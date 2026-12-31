@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiKeyDialog } from './ApiKeyDialog'
+import { BASEMAPS, getBasemap, isBasemapId, usableBasemap, type BasemapId } from './basemaps'
 import * as edit from './edit'
 import { ElevationProfile } from './ElevationProfile'
 import { formatDistance, formatDuration, formatMetres } from './format'
 import { stats } from './geo'
 import { downloadGpx, parseGpx, trackColor } from './gpx'
-import { MapView, type Mapset, type Mode } from './MapView'
+import { MapView, type Mode } from './MapView'
 import type { PointRef, Track } from './types'
 import { useTracks } from './useTracks'
 
@@ -14,20 +15,24 @@ const KEY_STORAGE = 'mapy-api-key'
 const BUILT_IN_KEY: string = import.meta.env.VITE_MAPY_API_KEY || ''
 const SIMPLIFY_TOLERANCE = 5
 
-function readStoredKey() {
+const BASEMAP_STORAGE = 'basemap'
+
+function readStorage(key: string) {
   try {
-    return localStorage.getItem(KEY_STORAGE)
+    return localStorage.getItem(key)
   } catch {
     return null
   }
 }
 
-const MAPSETS: Record<Mapset, string> = {
-  outdoor: 'Outdoor',
-  basic: 'Basic',
-  aerial: 'Aerial',
-  winter: 'Winter',
-}
+const basemapOptions = (mapy: boolean) =>
+  (Object.keys(BASEMAPS) as BasemapId[])
+    .filter((id) => (getBasemap(id).provider === 'Mapy.com') === mapy)
+    .map((id) => (
+      <option key={id} value={id}>
+        {getBasemap(id).label}
+      </option>
+    ))
 
 /** Commits once, when the picker closes. React's onChange fires on every drag inside the picker. */
 function ColorInput({ color, onCommit }: { color: string; onCommit: (color: string) => void }) {
@@ -46,10 +51,14 @@ function ColorInput({ color, onCommit }: { color: string; onCommit: (color: stri
 export function App() {
   const [message, setMessage] = useState<string | null>(null)
   const { tracks, loaded, canUndo, canRedo, change, undo, redo } = useTracks(setMessage)
-  const [ownKey, setOwnKey] = useState(() => readStoredKey() ?? '')
+  const [ownKey, setOwnKey] = useState(() => readStorage(KEY_STORAGE) ?? '')
   const apiKey = ownKey || BUILT_IN_KEY
   const [keyDialog, setKeyDialog] = useState(false)
-  const [mapset, setMapset] = useState<Mapset>('outdoor')
+  const [chosenBasemap, setChosenBasemap] = useState<BasemapId>(() => {
+    const stored = readStorage(BASEMAP_STORAGE)
+    return isBasemapId(stored) ? stored : 'outdoor'
+  })
+  const basemap = usableBasemap(chosenBasemap, apiKey)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>('view')
   const [pointState, setPoint] = useState<PointRef | null>(null)
@@ -265,7 +274,7 @@ export function App() {
         <div className="map-area">
           <MapView
             apiKey={apiKey}
-            mapset={mapset}
+            basemap={basemap}
             tracks={tracks}
             selected={selected}
             mode={mode}
@@ -286,31 +295,33 @@ export function App() {
               setPoint(result.ref)
             }}
             onDrawPoint={(at) => selected && update(edit.appendPoint(selected, at))}
-            onTileError={() =>
-              setMessage('Some Mapy.com tiles did not load. Check the API key and your connection.')
-            }
+            onTileError={() => {
+              const { provider } = getBasemap(basemap)
+              setMessage(
+                `Some ${provider} tiles did not load. Check your connection${provider === 'Mapy.com' ? ' and the API key' : ' or try another map'}.`,
+              )
+            }}
           />
-          {apiKey ? (
-            <select
-              className="mapset"
-              aria-label="Map type"
-              value={mapset}
-              onChange={(e) => setMapset(e.target.value as Mapset)}
-            >
-              {Object.entries(MAPSETS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <div className="no-key">
-              <p>The Mapy.com background needs an API key.</p>
-              <button className="primary" onClick={() => setKeyDialog(true)}>
-                Add API key
-              </button>
-            </div>
-          )}
+          <select
+            className="basemap"
+            aria-label="Base map"
+            value={basemap}
+            onChange={(e) => {
+              const id = e.target.value as BasemapId
+              setChosenBasemap(id)
+              setMessage(null)
+              try {
+                localStorage.setItem(BASEMAP_STORAGE, id)
+              } catch {
+                // The choice just won't be remembered.
+              }
+            }}
+          >
+            <optgroup label={apiKey ? 'Mapy.com' : 'Mapy.com (needs API key)'} disabled={!apiKey}>
+              {basemapOptions(true)}
+            </optgroup>
+            <optgroup label="Other maps">{basemapOptions(false)}</optgroup>
+          </select>
         </div>
 
         {selected && selectedStats && (

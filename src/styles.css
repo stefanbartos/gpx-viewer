@@ -175,7 +175,7 @@ main {
   display: block;
   height: 32px;
 }
-.mapset {
+.basemap {
   position: absolute;
   top: 10px;
   right: 10px;
@@ -186,7 +186,7 @@ main {
   top: 10px;
   left: 50%;
   width: max-content;
-  max-width: calc(100% - 230px);
+  max-width: calc(100% - 380px);
   margin: 0;
   padding: 6px 12px;
   background: var(--bg);
@@ -195,20 +195,6 @@ main {
   transform: translateX(-50%);
   pointer-events: none;
 }
-.no-key {
-  position: absolute;
-  right: 10px;
-  top: 10px;
-  max-width: 220px;
-  padding: 12px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-.no-key p {
-  margin: 0 0 8px;
-}
-
 /* 24px hit area around a 12px dot. */
 .handle::after {
   position: absolute;
@@ -364,6 +350,10 @@ dialog input {
     max-height: 32dvh;
     border-right: 0;
     border-bottom: 1px solid var(--border);
+  }
+  .map-hint {
+    top: 52px;
+    max-width: calc(100% - 100px);
   }
   .details {
     max-height: 40dvh;
