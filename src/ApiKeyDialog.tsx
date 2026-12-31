@@ -2,12 +2,13 @@ import { useEffect, useRef } from 'react'
 
 interface Props {
   apiKey: string
+  hasBuiltIn: boolean
   onSave: (key: string) => void
   onClose: () => void
 }
 
 /** Mounted only while open. */
-export function ApiKeyDialog({ apiKey, onSave, onClose }: Props) {
+export function ApiKeyDialog({ apiKey, hasBuiltIn, onSave, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -20,7 +21,9 @@ export function ApiKeyDialog({ apiKey, onSave, onClose }: Props) {
     <dialog ref={dialog} aria-labelledby="key-title" onClose={onClose}>
       <h1 id="key-title">Mapy.com API key</h1>
       <p>
-        The map background needs a free key. Sign in at{' '}
+        {hasBuiltIn
+          ? 'The map already works with the key built into this site. To use your own instead, sign in'
+          : 'The map background needs a free key. Sign in'} at{' '}
         <a href="https://developer.mapy.com/account/" target="_blank" rel="noreferrer">
           developer.mapy.com
         </a>
@@ -35,7 +38,7 @@ export function ApiKeyDialog({ apiKey, onSave, onClose }: Props) {
       >
         <label htmlFor="key">API key</label>
         <input id="key" ref={input} defaultValue={apiKey} autoComplete="off" spellCheck={false} />
-        <p className="muted">Stored only in this browser and sent only to Mapy.com.</p>
+        <p className="muted">Stored only in this browser and sent only to Mapy.com.{hasBuiltIn && ' Leave empty to use the built-in key.'}</p>
         <div className="row end">
           <button type="button" onClick={() => dialog.current!.close()}>
             Cancel

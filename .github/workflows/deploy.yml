@@ -21,6 +21,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          # Ends up readable in the published JavaScript, so use a key made only for this site.
+          VITE_MAPY_API_KEY: ${{ github.ref == 'refs/heads/main' && secrets.VITE_MAPY_API_KEY || '' }}
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:

@@ -10,6 +10,8 @@ import type { PointRef, Track } from './types'
 import { useTracks } from './useTracks'
 
 const KEY_STORAGE = 'mapy-api-key'
+/** Key shipped with the build. A key the user enters in the app takes precedence. */
+const BUILT_IN_KEY: string = import.meta.env.VITE_MAPY_API_KEY || ''
 const SIMPLIFY_TOLERANCE = 5
 
 function readStoredKey() {
@@ -44,7 +46,8 @@ function ColorInput({ color, onCommit }: { color: string; onCommit: (color: stri
 export function App() {
   const [message, setMessage] = useState<string | null>(null)
   const { tracks, loaded, canUndo, canRedo, change, undo, redo } = useTracks(setMessage)
-  const [apiKey, setApiKey] = useState(() => readStoredKey() || import.meta.env.VITE_MAPY_API_KEY || '')
+  const [ownKey, setOwnKey] = useState(() => readStoredKey() ?? '')
+  const apiKey = ownKey || BUILT_IN_KEY
   const [keyDialog, setKeyDialog] = useState(false)
   const [mapset, setMapset] = useState<Mapset>('outdoor')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -434,10 +437,11 @@ export function App() {
       {dragging && <div className="drop">Drop GPX files to import</div>}
       {keyDialog && (
         <ApiKeyDialog
-          apiKey={apiKey}
+          apiKey={ownKey}
+          hasBuiltIn={BUILT_IN_KEY !== ''}
           onClose={() => setKeyDialog(false)}
           onSave={(key) => {
-            setApiKey(key)
+            setOwnKey(key)
             setMessage(null)
             try {
               if (key) localStorage.setItem(KEY_STORAGE, key)

@@ -11,9 +11,11 @@ There is no server. Tracks are stored in your browser (IndexedDB), so export any
 
 ## Mapy.com API key
 
-The map background needs a free key from [developer.mapy.com](https://developer.mapy.com/account/). Paste it under **API key** in the app; it is stored only in your browser. For local development you can instead put it in `.env.local` (see `.env.example`).
+The map background needs a key from [developer.mapy.com](https://developer.mapy.com/account/).
 
-Don't add the key to the GitHub workflow: it would be published inside the site's JavaScript.
+- **Published site:** the build uses the `VITE_MAPY_API_KEY` repository secret. Set it with `gh secret set VITE_MAPY_API_KEY`, then run the workflow again. The key is readable in the site's JavaScript, so create one only for this site and replace it if it is misused.
+- **Local development:** put the key in `.env.local` (see `.env.example`).
+- **Your own key:** enter it under **API key** in the app. It stays in your browser and takes precedence.
 
 ## Development
 
